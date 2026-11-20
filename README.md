@@ -34,10 +34,14 @@ prompts are full of waste:
 Words like "please", "could you", "kindly" carry zero meaning 
 for a machine. You're paying for every single one.
 
-At scale:
-1M API calls/day × 13 tokens avg = $4,745/month just on prompts
-With Artha → $1,281/month
-Saving     → $3,464/month ($41,568/year)
+Artha asks: what if the instruction itself were written in a compact,
+unambiguous notation — and the model's vocabulary were built for it?
+
+> **Honest caveat:** the instruction is usually a small part of a real
+> request. With a 500-token document attached, even a large saving on
+> the instruction is well under 1% of the total. Earlier versions of this
+> README quoted a yearly dollar saving; that figure was based on a
+> word count, not tokens, and has been removed.
 
 ---
 
@@ -46,7 +50,7 @@ Saving     → $3,464/month ($41,568/year)
 focus on key facts, ignore opinions"
 → sum[article](#3, fmt:bullets) +facts -opinions
 "Fix the bug in this Python code and explain what was wrong"
-→ fixcode → {diff+explain}
+→ fix[code](code:py) → {diff+explain}
 "Write a formal email to a client, under 150 words"
 → gen[eml](@client, tone:formal, ~150w)
 "Compare React and Vue for a beginner, format as table"
@@ -56,25 +60,79 @@ focus on key facts, ignore opinions"
 
 ## Results
 
-| Prompt Type | English Tokens | Artha Tokens | Saving |
+> **Correction (November 2026):** v1 originally reported **73% compression**.
+> That number counted *words* (`str.split()`), not tokens. Measured in real
+> tokens, v1 does not compress — see below. v2 fixes the tokenizer.
+> Reproduce with `python audit_offline.py`.
+
+### v1 — `siddsukh/artha-1.1b` (published)
+
+v1 uses TinyLlama's stock tokenizer (32,000 tokens + 3 special tokens), so
+Artha symbols split into several pieces (`fmt:bullets` → `▁fmt` `:` `bul` `lets`).
+
+| Prompt | English tokens | Artha tokens | Saving |
 |---|---|---|---|
-| Summarisation | 12 | 3 | 75% |
-| Code fix | 12 | 3 | 75% |
-| Email generation | 14 | 3 | 79% |
-| Comparison | 10 | 4 | 60% |
-| Explanation | 11 | 3 | 73% |
-| **Average** | **12** | **3** | **73%** |
+| Summarisation | 15 | 14 | 6.7% |
+| Code fix | 12 | 15 | −25.0% |
+| Email generation | 18 | 19 | −5.6% |
+| Comparison | 12 | 12 | 0.0% |
+| Explanation | 14 | 17 | −21.4% |
+| **Total** | **71** | **77** | **−8.5%** |
+
+Across the whole corpus, v1's Artha is about 8–10% *longer* than the English
+in tokens. What v1 does do well is translate English into valid Artha.
+
+### v2 — Artha atoms as real tokens
+
+v2 adds 67 Artha symbols (`sum[`, `fmt:bullets`, `tone:formal`, `+facts`,
+`{diff+explain}`, ` -> ` …) to TinyLlama's vocabulary as whole tokens, keeping
+the original 32k vocab so the model still understands English.
+
+**Measured on 1,000 held-out pairs** (never seen in training), counting
+tokens of the model's *actual output*:
+
+| Metric | Result |
+|---|---|
+| Exact match with reference Artha | **100%** (1,000 / 1,000) |
+| Token saving, v2 tokenizer | **35.4%** |
+| Same outputs, stock TinyLlama tokenizer | −2.5% |
+
+The last row confirms the saving comes from the tokenizer, not from the text
+looking shorter.
+
+**Caveat:** the held-out pairs come from the same templates as the training
+data, so 100% exact match shows the model learned the templates — not that it
+handles free-form English. An out-of-distribution test set is the next step.
+
+Per-prompt breakdown with the v2 tokenizer (reference Artha):
+
+| Prompt | English tokens | Artha tokens | Saving |
+|---|---|---|---|
+| Summarisation | 15 | 8 | 46.7% |
+| Code fix | 12 | 7 | 41.7% |
+| Email generation | 18 | 14 | 22.2% |
+| Comparison | 12 | 8 | 33.3% |
+| Explanation | 14 | 8 | 42.9% |
+| **Total (5 prompts)** | **71** | **45** | **36.6%** |
+| **50k corpus average** | **15.7** | **10.5** | **33.2%** |
+
+Training notebook: [`examples/artha_v2_colab.ipynb`](examples/artha_v2_colab.ipynb).
 
 ---
 
 ## Key Insight
 
-Compression only works when the model is **natively trained** 
-on the language.
-English tokenizer:  "fmt:bullets" = 4 tokens
-Artha tokenizer:    "fmt:bullets" = 1 token
+Compression only exists if the model's **tokenizer** knows the language.
+Shorter-looking text is not fewer tokens:
 
-The model doesn't translate — it **thinks** natively in Artha.
+```
+Stock TinyLlama tokenizer:  "fmt:bullets" = 4 tokens
+Artha v2 tokenizer:         "fmt:bullets" = 1 token
+```
+
+This also means the savings apply only to a model that uses the Artha
+tokenizer. Sending Artha text to a hosted model (GPT, Claude, …) uses *that*
+model's tokenizer, where Artha is typically no shorter than English.
 
 ---
 
@@ -150,12 +208,16 @@ Generates English↔Artha training pairs at scale. 50,000 pairs
 across 13 action types.
 
 ### 3. Custom BPE Tokenizer (`artha/tokenizer.py`)
-Trained from scratch on Artha corpus. Vocabulary: 1,124 tokens.
-`fmt:bullets` = 1 token, not 4.
+An experimental from-scratch BPE trained on the 10k corpus (1,121 tokens).
+It saves about 20% on Artha vs English, but it does not make `fmt:bullets`
+a single token and it was **not** used by the published model. v2 replaces
+this approach with atoms added to TinyLlama's vocabulary.
 
 ### 4. Fine-tuned Model (`artha/finetune.py`)
-TinyLlama 1.1B fine-tuned on 50,000 Artha pairs using LoRA 
-on TPU v5e. Available on HuggingFace.
+**v1:** TinyLlama 1.1B + LoRA (q/v projections) on 50,000 pairs in Colab,
+using TinyLlama's stock tokenizer. Available on HuggingFace.
+**v2:** extended tokenizer, LoRA on all attention projections, trainable
+embeddings, loss on Artha output only, held-out evaluation.
 
 ### 5. Gateway (`artha/gateway.py`)
 Drop-in middleware. Sits between your app and any LLM.
@@ -188,7 +250,9 @@ artha/
 │   ├── train_tokenizer.py
 │   ├── finetune.py
 │   ├── inference.py
-│   └── artha_colab.ipynb  ← Google Colab notebook
+│   ├── artha_colab.ipynb     ← v1 Colab notebook
+│   └── artha_v2_colab.ipynb  ← v2 retraining notebook
+├── audit_offline.py     ← measures real token counts
 └── data/                ← generated, not committed
 ├── corpus.jsonl
 ├── artha-tokenizer.json
@@ -203,8 +267,12 @@ artha/
 - [x] Corpus generator (50k pairs)
 - [x] Custom BPE tokenizer
 - [x] LoRA fine-tuning pipeline
-- [x] Trained model on HuggingFace
-- [x] 73% compression achieved
+- [x] Trained model on HuggingFace (v1)
+- [x] Token-level audit of v1 (`audit_offline.py`)
+- [x] v2 tokenizer with Artha atoms
+- [x] v2 model trained — 35.4% real token saving, 100% exact match on held-out templates
+- [ ] v2 published on HuggingFace (`siddsukh/artha-1.1b-v2`)
+- [ ] Out-of-distribution evaluation (free-form English prompts)
 - [ ] arXiv paper
 - [ ] pip package (`pip install artha`)
 - [ ] OpenAI-compatible API gateway
