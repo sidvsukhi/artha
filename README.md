@@ -60,6 +60,33 @@ focus on key facts, ignore opinions"
 
 ## Results
 
+### Current model — `siddsukh/artha-1.1b-v2.2`
+
+Evaluated on prompts written by hand, not generated from the training
+templates, with token counts from the model's own output:
+
+| Test | Prompts | Exact match | Valid Artha | Right action | Tokens saved |
+|---|---|---|---|---|---|
+| Test A (hand-written) | 73 | **82%** | 99% | 99% | 29% |
+| Test B (fresh, written after the generator) | 40 | **72.5%** | 100% | 100% | 36.5% |
+| Held-out values (Italian, Korean, Russian, Ruby, Kotlin, PHP…) | 10 | **80%** | 100% | 100% | 7.5%* |
+
+\*Held-out values are written as prefix + value (`lang:` `it`), so they save
+fewer tokens than common tags, which are single tokens (`lang:fr`).
+
+How it got here, on the same tests:
+
+| Version | What changed | Test A exact | Test B exact | Held-out values |
+|---|---|---|---|---|
+| v2 | Artha symbols as real tokens | 36% | — | — |
+| v2.1 | 37 actions, many phrasings, full spec values, multi-step | 82% | 70% | 10% |
+| v2.2 | `lang:` / `code:` / … prefixes as tokens, long-tail values | 82% | 72.5% | 80% |
+
+The training data is decontaminated against both test sets (no test prompt,
+no test-only topic, nothing with ≥0.6 word overlap). Test sets and scorer are
+in [`eval/`](eval/); training notebook:
+[`examples/artha_v22_colab.ipynb`](examples/artha_v22_colab.ipynb).
+
 > **Correction (November 2026):** v1 originally reported **73% compression**.
 > That number counted *words* (`str.split()`), not tokens. Measured in real
 > tokens, v1 does not compress — see below. v2 fixes the tokenizer.
@@ -250,8 +277,13 @@ artha/
 │   ├── train_tokenizer.py
 │   ├── finetune.py
 │   ├── inference.py
-│   ├── artha_colab.ipynb     ← v1 Colab notebook
-│   └── artha_v2_colab.ipynb  ← v2 retraining notebook
+│   ├── artha_colab.ipynb        ← v1 Colab notebook
+│   ├── artha_v2_colab.ipynb     ← v2 retraining notebook
+│   ├── artha_v2_ood_eval.ipynb  ← v2 hand-written prompt test
+│   ├── artha_v21_colab.ipynb    ← v2.1 training + evaluation
+│   └── artha_v22_colab.ipynb    ← v2.2 training + evaluation (current)
+├── training/v21, training/v22   ← data generators, token lists, decontamination
+├── eval/                ← hand-written test sets A and B, scorer
 ├── audit_offline.py     ← measures real token counts
 └── data/                ← generated, not committed
 ├── corpus.jsonl
@@ -271,8 +303,11 @@ artha/
 - [x] Token-level audit of v1 (`audit_offline.py`)
 - [x] v2 tokenizer with Artha atoms
 - [x] v2 model trained — 35.4% real token saving, 100% exact match on held-out templates
-- [ ] v2 published on HuggingFace (`siddsukh/artha-1.1b-v2`)
-- [ ] Out-of-distribution evaluation (free-form English prompts)
+- [x] v2 published on HuggingFace (`siddsukh/artha-1.1b-v2`)
+- [x] Out-of-distribution evaluation (hand-written test sets A and B)
+- [x] v2.1 — 37 actions, multi-step; 36% → 82% exact on hand-written prompts
+- [x] v2.2 — rule-based tags; held-out values 10% → 80%, published
+- [ ] Larger, human-written test set
 - [ ] arXiv paper
 - [ ] pip package (`pip install artha`)
 - [ ] OpenAI-compatible API gateway
@@ -306,4 +341,6 @@ This should be a community standard, not a personal project.
 
 ## Model
 
-🤗 [siddsukh/artha-1.1b](https://huggingface.co/siddsukh/artha-1.1b)
+🤗 [siddsukh/artha-1.1b-v2.2](https://huggingface.co/siddsukh/artha-1.1b-v2.2) (current)
+· [v2](https://huggingface.co/siddsukh/artha-1.1b-v2)
+· [v1](https://huggingface.co/siddsukh/artha-1.1b)

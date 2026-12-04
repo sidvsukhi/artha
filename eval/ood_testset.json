@@ -1,0 +1,440 @@
+[
+ {
+  "id": "paraphrase-01",
+  "category": "paraphrase",
+  "english": "Give me the key points of this article as 4 bullets",
+  "artha": "sum[article](#4, fmt:bullets)"
+ },
+ {
+  "id": "paraphrase-02",
+  "category": "paraphrase",
+  "english": "Boil this report down to 3 bullet points and stick to the facts",
+  "artha": "sum[report](#3, fmt:bullets) +facts"
+ },
+ {
+  "id": "paraphrase-03",
+  "category": "paraphrase",
+  "english": "Can you condense this essay into a 5 item numbered list, no opinions please",
+  "artha": "sum[essay](#5, fmt:list) -opinions"
+ },
+ {
+  "id": "paraphrase-04",
+  "category": "paraphrase",
+  "english": "I need a 2 point summary of this doc in markdown",
+  "artha": "sum[doc](#2, fmt:md)"
+ },
+ {
+  "id": "paraphrase-05",
+  "category": "paraphrase",
+  "english": "There's a bug somewhere in this Python script, can you sort it out and tell me what caused it",
+  "artha": "fix[code](code:py) -> {diff+explain}"
+ },
+ {
+  "id": "paraphrase-06",
+  "category": "paraphrase",
+  "english": "Debug this JavaScript for me",
+  "artha": "fix[code](code:js) -> {diff}"
+ },
+ {
+  "id": "paraphrase-07",
+  "category": "paraphrase",
+  "english": "My Rust code won't compile. Fix it and walk me through the problem",
+  "artha": "fix[code](code:rs) -> {diff+explain}"
+ },
+ {
+  "id": "paraphrase-08",
+  "category": "paraphrase",
+  "english": "Draft an email for our clients, keep it formal and under 200 words",
+  "artha": "gen[eml](@client, tone:formal, ~200w)"
+ },
+ {
+  "id": "paraphrase-09",
+  "category": "paraphrase",
+  "english": "Shoot a friendly email over to the dev team, 100 words max",
+  "artha": "gen[eml](@dev, tone:friendly, ~100w)"
+ },
+ {
+  "id": "paraphrase-10",
+  "category": "paraphrase",
+  "english": "Put together a persuasive piece on renewable energy aimed at executives, as bullet points, around 300 words",
+  "artha": "gen[renewable energy](tone:persuasive, fmt:bullets, @exec, ~300w)"
+ },
+ {
+  "id": "paraphrase-11",
+  "category": "paraphrase",
+  "english": "Help a total beginner understand blockchain, use numbered steps",
+  "artha": "xpl[blockchain](lvl:beginner, fmt:steps)"
+ },
+ {
+  "id": "paraphrase-12",
+  "category": "paraphrase",
+  "english": "Break down quantum computing for an expert audience in a table",
+  "artha": "xpl[quantum computing](lvl:expert, fmt:table)"
+ },
+ {
+  "id": "paraphrase-13",
+  "category": "paraphrase",
+  "english": "How would you describe neural networks to a five year old? Bullet points please",
+  "artha": "xpl[neural networks](lvl:eli5, fmt:bullets)"
+ },
+ {
+  "id": "paraphrase-14",
+  "category": "paraphrase",
+  "english": "What are the differences between blockchain and cybersecurity? Show me a table",
+  "artha": "cmp[blockchain, cybersecurity] -> {table}"
+ },
+ {
+  "id": "paraphrase-15",
+  "category": "paraphrase",
+  "english": "Put machine learning and neural networks side by side in a table, focus on performance",
+  "artha": "cmp[machine learning, neural networks] -> {table} +perf"
+ },
+ {
+  "id": "paraphrase-16",
+  "category": "paraphrase",
+  "english": "Turn this text into Spanish, professional tone, no more than 100 words",
+  "artha": "tns[txt](lang:es, tone:professional) <100w"
+ },
+ {
+  "id": "paraphrase-17",
+  "category": "paraphrase",
+  "english": "I need this in German, keep it casual, under 150 words",
+  "artha": "tns[txt](lang:de, tone:casual) <150w"
+ },
+ {
+  "id": "paraphrase-18",
+  "category": "paraphrase",
+  "english": "Look over this Go code and flag any security problems, ignore style issues",
+  "artha": "rev[code](code:go) +security -style -> {report}"
+ },
+ {
+  "id": "paraphrase-19",
+  "category": "paraphrase",
+  "english": "Do a code review of this TypeScript, focus on performance",
+  "artha": "rev[code](code:ts) +perf -> {report}"
+ },
+ {
+  "id": "paraphrase-20",
+  "category": "paraphrase",
+  "english": "Fix this Java code and then write documentation for it",
+  "artha": "fix[code](code:java) >> doc[code] -> {md}"
+ },
+ {
+  "id": "casual-01",
+  "category": "casual",
+  "english": "summarize this article in 3 bullets pls",
+  "artha": "sum[article](#3, fmt:bullets)"
+ },
+ {
+  "id": "casual-02",
+  "category": "casual",
+  "english": "sumarise this report in 3 bulet points, focus on key facts",
+  "artha": "sum[report](#3, fmt:bullets) +facts"
+ },
+ {
+  "id": "casual-03",
+  "category": "casual",
+  "english": "tldr this blog post, 2 bullets",
+  "artha": "sum[blog post](#2, fmt:bullets)"
+ },
+ {
+  "id": "casual-04",
+  "category": "casual",
+  "english": "fix my python code its broken lol, and explain whats wrong",
+  "artha": "fix[code](code:py) -> {diff+explain}"
+ },
+ {
+  "id": "casual-05",
+  "category": "casual",
+  "english": "pls fix the bug in this javscript code",
+  "artha": "fix[code](code:js) -> {diff}"
+ },
+ {
+  "id": "casual-06",
+  "category": "casual",
+  "english": "write a formal emial to a client, under 150 words",
+  "artha": "gen[eml](@client, tone:formal, ~150w)"
+ },
+ {
+  "id": "casual-07",
+  "category": "casual",
+  "english": "explain machine learning like im 5, bullet points",
+  "artha": "xpl[machine learning](lvl:eli5, fmt:bullets)"
+ },
+ {
+  "id": "casual-08",
+  "category": "casual",
+  "english": "eli5 blockchain in numbered steps",
+  "artha": "xpl[blockchain](lvl:eli5, fmt:steps)"
+ },
+ {
+  "id": "casual-09",
+  "category": "casual",
+  "english": "react vs vue?? table pls",
+  "artha": "cmp[react, vue] -> {table}"
+ },
+ {
+  "id": "casual-10",
+  "category": "casual",
+  "english": "translate this to french, keep it formal, under 150 words thx",
+  "artha": "tns[txt](lang:fr, tone:formal) <150w"
+ },
+ {
+  "id": "casual-11",
+  "category": "casual",
+  "english": "review this python code, focus on security, no style stuff",
+  "artha": "rev[code](code:py) +security -style -> {report}"
+ },
+ {
+  "id": "casual-12",
+  "category": "casual",
+  "english": "PLEASE SUMMARISE THIS DOC IN 3 BULLET POINTS",
+  "artha": "sum[doc](#3, fmt:bullets)"
+ },
+ {
+  "id": "new_values-01",
+  "category": "new_values",
+  "english": "Please summarise this research paper in 7 bullet points",
+  "artha": "sum[research paper](#7, fmt:bullets)"
+ },
+ {
+  "id": "new_values-02",
+  "category": "new_values",
+  "english": "Summarise this meeting transcript in 3 bullet points, focus on action items",
+  "artha": "sum[meeting transcript](#3, fmt:bullets) +action_items"
+ },
+ {
+  "id": "new_values-03",
+  "category": "new_values",
+  "english": "Fix the bug in this C++ code and explain what was wrong",
+  "artha": "fix[code](code:cpp) -> {diff+explain}"
+ },
+ {
+  "id": "new_values-04",
+  "category": "new_values",
+  "english": "Fix the bug in this Bash script",
+  "artha": "fix[code](code:sh) -> {diff}"
+ },
+ {
+  "id": "new_values-05",
+  "category": "new_values",
+  "english": "Write an empathetic email to students, under 120 words",
+  "artha": "gen[eml](@student, tone:empathetic, ~120w)"
+ },
+ {
+  "id": "new_values-06",
+  "category": "new_values",
+  "english": "Write a humorous email to the general public, under 80 words",
+  "artha": "gen[eml](@public, tone:humorous, ~80w)"
+ },
+ {
+  "id": "new_values-07",
+  "category": "new_values",
+  "english": "Write a formal piece about remote work for managers, format as a table, under 250 words",
+  "artha": "gen[remote work](tone:formal, fmt:table, @mgr, ~250w)"
+ },
+ {
+  "id": "new_values-08",
+  "category": "new_values",
+  "english": "Explain photosynthesis to a beginner using bullet points",
+  "artha": "xpl[photosynthesis](lvl:beginner, fmt:bullets)"
+ },
+ {
+  "id": "new_values-09",
+  "category": "new_values",
+  "english": "Explain Kubernetes to an expert using a table",
+  "artha": "xpl[Kubernetes](lvl:expert, fmt:table)"
+ },
+ {
+  "id": "new_values-10",
+  "category": "new_values",
+  "english": "Explain inflation to a 10 year old in simple language",
+  "artha": "xpl[inflation](lvl:10yr)"
+ },
+ {
+  "id": "new_values-11",
+  "category": "new_values",
+  "english": "Compare Python and Rust, format as table, focus on performance",
+  "artha": "cmp[Python, Rust] -> {table} +perf"
+ },
+ {
+  "id": "new_values-12",
+  "category": "new_values",
+  "english": "Compare PostgreSQL and MongoDB, format as bullet points",
+  "artha": "cmp[PostgreSQL, MongoDB] -> {bullets}"
+ },
+ {
+  "id": "new_values-13",
+  "category": "new_values",
+  "english": "Translate this text to Portuguese, keep it friendly, under 100 words",
+  "artha": "tns[txt](lang:pt, tone:friendly) <100w"
+ },
+ {
+  "id": "new_values-14",
+  "category": "new_values",
+  "english": "Translate this text to Arabic, keep it formal, under 200 words",
+  "artha": "tns[txt](lang:ar, tone:formal) <200w"
+ },
+ {
+  "id": "new_values-15",
+  "category": "new_values",
+  "english": "Review this C++ code, focus on performance, exclude style issues",
+  "artha": "rev[code](code:cpp) +perf -style -> {report}"
+ },
+ {
+  "id": "unseen-01",
+  "category": "unseen",
+  "english": "Extract all the email addresses from this text as JSON",
+  "artha": "ext[txt] +emails -> {json}"
+ },
+ {
+  "id": "unseen-02",
+  "category": "unseen",
+  "english": "Pull the key dates out of this document into a table",
+  "artha": "ext[doc] +dates -> {table}"
+ },
+ {
+  "id": "unseen-03",
+  "category": "unseen",
+  "english": "Classify these customer reviews as positive, negative or neutral",
+  "artha": "cls[txt] +sentiment -> {table}"
+ },
+ {
+  "id": "unseen-04",
+  "category": "unseen",
+  "english": "Rank these features by priority",
+  "artha": "rank[features] +priority -> {list}"
+ },
+ {
+  "id": "unseen-05",
+  "category": "unseen",
+  "english": "Analyse this sales data and give me a JSON summary",
+  "artha": "anl[data] -> {json+summary}"
+ },
+ {
+  "id": "unseen-06",
+  "category": "unseen",
+  "english": "Analyse this CSV, group by region, output JSON",
+  "artha": "anl[csv] >> agg(by:region) -> {json}"
+ },
+ {
+  "id": "unseen-07",
+  "category": "unseen",
+  "english": "Plan a 3 month roadmap for a SaaS product for executives, as an outline",
+  "artha": "pln[roadmap](#3m, @exec, fmt:outline)"
+ },
+ {
+  "id": "unseen-08",
+  "category": "unseen",
+  "english": "Write unit tests for this Python code",
+  "artha": "test[code](code:py) -> {code}"
+ },
+ {
+  "id": "unseen-09",
+  "category": "unseen",
+  "english": "Optimise this SQL query for performance",
+  "artha": "opt[sql] +perf"
+ },
+ {
+  "id": "unseen-10",
+  "category": "unseen",
+  "english": "Shorten this paragraph to under 50 words",
+  "artha": "cut[txt] <50w"
+ },
+ {
+  "id": "unseen-11",
+  "category": "unseen",
+  "english": "Rewrite this paragraph in a more professional tone",
+  "artha": "ref[txt](tone:professional)"
+ },
+ {
+  "id": "unseen-12",
+  "category": "unseen",
+  "english": "Convert this CSV to JSON",
+  "artha": "cnv[csv](fmt:json)"
+ },
+ {
+  "id": "unseen-13",
+  "category": "unseen",
+  "english": "List the pros and cons of remote work in a table",
+  "artha": "pro[remote work] -> {table}"
+ },
+ {
+  "id": "unseen-14",
+  "category": "unseen",
+  "english": "Estimate how long this project will take",
+  "artha": "est[project] -> {summary}"
+ },
+ {
+  "id": "unseen-15",
+  "category": "unseen",
+  "english": "Check this code for security vulnerabilities",
+  "artha": "sec[code] -> {report}"
+ },
+ {
+  "id": "unseen-16",
+  "category": "unseen",
+  "english": "Score this essay out of 10",
+  "artha": "scr[essay] -> {score}"
+ },
+ {
+  "id": "unseen-17",
+  "category": "unseen",
+  "english": "Validate this JSON against the schema",
+  "artha": "val[json, schema] -> {bool}"
+ },
+ {
+  "id": "unseen-18",
+  "category": "unseen",
+  "english": "Refactor this JavaScript code",
+  "artha": "rfct[code](code:js)"
+ },
+ {
+  "id": "multistep-01",
+  "category": "multistep",
+  "english": "Summarise this doc in 3 bullets and then translate it to French",
+  "artha": "sum[doc](#3, fmt:bullets) >> tns(lang:fr)"
+ },
+ {
+  "id": "multistep-02",
+  "category": "multistep",
+  "english": "Fix this Python code, then document it",
+  "artha": "fix[code](code:py) >> doc[code] -> {md}"
+ },
+ {
+  "id": "multistep-03",
+  "category": "multistep",
+  "english": "Write tests for this code, then document it",
+  "artha": "test[code] >> doc[code] -> {md}"
+ },
+ {
+  "id": "multistep-04",
+  "category": "multistep",
+  "english": "If this code has errors fix them, otherwise document it",
+  "artha": "val[code] ? fix[code] : doc[code]"
+ },
+ {
+  "id": "multistep-05",
+  "category": "multistep",
+  "english": "Review this Go code for security, then fix the issues",
+  "artha": "rev[code](code:go) +security >> fix[code]"
+ },
+ {
+  "id": "multistep-06",
+  "category": "multistep",
+  "english": "Summarise this report in 3 bullet points, then write a formal email about it to executives",
+  "artha": "sum[report](#3, fmt:bullets) >> gen[eml](@exec, tone:formal)"
+ },
+ {
+  "id": "multistep-07",
+  "category": "multistep",
+  "english": "Translate this text to Spanish then summarise it in 2 bullet points",
+  "artha": "tns[txt](lang:es) >> sum[txt](#2, fmt:bullets)"
+ },
+ {
+  "id": "multistep-08",
+  "category": "multistep",
+  "english": "Explain recursion to a beginner and then compare it with iteration in a table",
+  "artha": "xpl[recursion](lvl:beginner) >> cmp[recursion, iteration] -> {table}"
+ }
+]

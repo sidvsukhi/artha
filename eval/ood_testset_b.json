@@ -1,0 +1,302 @@
+[
+ {
+  "id": "fresh-01",
+  "category": "fresh",
+  "english": "Could I get a quick rundown of this podcast episode? Three bullets is plenty",
+  "artha": "sum[podcast episode](#3, fmt:bullets)"
+ },
+ {
+  "id": "fresh-02",
+  "category": "fresh",
+  "english": "What's this whitepaper actually saying? Keep it to 4 points",
+  "artha": "sum[whitepaper](#4)"
+ },
+ {
+  "id": "fresh-03",
+  "category": "fresh",
+  "english": "I don't have time to read this thread, give me the short version as a numbered list",
+  "artha": "sum[thread](fmt:list)"
+ },
+ {
+  "id": "fresh-04",
+  "category": "fresh",
+  "english": "Squash this bug in my TypeScript and say what went wrong",
+  "artha": "fix[code](code:ts) -> {diff+explain}"
+ },
+ {
+  "id": "fresh-05",
+  "category": "fresh",
+  "english": "Something's off with this Go handler, patch it up",
+  "artha": "fix[code](code:go) -> {diff}"
+ },
+ {
+  "id": "fresh-06",
+  "category": "fresh",
+  "english": "Need an email to our investors, assertive tone, nothing longer than 120 words",
+  "artha": "gen[eml](@exec, tone:assertive, ~120w)"
+ },
+ {
+  "id": "fresh-07",
+  "category": "fresh",
+  "english": "Ping the engineers with a friendly heads up email",
+  "artha": "gen[eml](@dev, tone:friendly)"
+ },
+ {
+  "id": "fresh-08",
+  "category": "fresh",
+  "english": "Make sense of zero knowledge proofs for me like I'm a beginner",
+  "artha": "xpl[zero knowledge proofs](lvl:beginner)"
+ },
+ {
+  "id": "fresh-09",
+  "category": "fresh",
+  "english": "I'm a 12 year old, what's a stock split?",
+  "artha": "xpl[stock split](lvl:12yr)"
+ },
+ {
+  "id": "fresh-10",
+  "category": "fresh",
+  "english": "Which one should I pick, Vim or Emacs? Lay it out in a table",
+  "artha": "cmp[Vim, Emacs] -> {table}"
+ },
+ {
+  "id": "fresh-11",
+  "category": "fresh",
+  "english": "Pit Postgres against DynamoDB on cost, bullet points",
+  "artha": "cmp[Postgres, DynamoDB] -> {bullets} +costs"
+ },
+ {
+  "id": "fresh-12",
+  "category": "fresh",
+  "english": "Can this be in Japanese? Polite and professional please",
+  "artha": "tns[txt](lang:ja, tone:professional)"
+ },
+ {
+  "id": "fresh-13",
+  "category": "fresh",
+  "english": "Hindi version of this, casual, max 80 words",
+  "artha": "tns[txt](lang:hi, tone:casual) <80w"
+ },
+ {
+  "id": "fresh-14",
+  "category": "fresh",
+  "english": "Give my Java pull request a once-over for security, don't nitpick formatting",
+  "artha": "rev[code](code:java) +security -formatting -> {report}"
+ },
+ {
+  "id": "fresh-15",
+  "category": "fresh",
+  "english": "Fish out every invoice number from this email chain as a list",
+  "artha": "ext[txt] +invoice_numbers -> {list}"
+ },
+ {
+  "id": "fresh-16",
+  "category": "fresh",
+  "english": "Sort these bug reports into buckets by severity",
+  "artha": "cls[txt] +severity -> {table}"
+ },
+ {
+  "id": "fresh-17",
+  "category": "fresh",
+  "english": "Which of these marketing channels should we invest in first? Order them by ROI",
+  "artha": "rank[channels] +roi -> {list}"
+ },
+ {
+  "id": "fresh-18",
+  "category": "fresh",
+  "english": "Crunch the numbers in this spreadsheet and break it down per quarter",
+  "artha": "anl[data] >> agg(by:quarter)"
+ },
+ {
+  "id": "fresh-19",
+  "category": "fresh",
+  "english": "Map out a 2 week onboarding plan for new hires as numbered steps",
+  "artha": "pln[onboarding plan](#2w, fmt:steps)"
+ },
+ {
+  "id": "fresh-20",
+  "category": "fresh",
+  "english": "Write pytest cases for this Python function",
+  "artha": "test[code](code:py) -> {code}"
+ },
+ {
+  "id": "fresh-21",
+  "category": "fresh",
+  "english": "This query takes 30 seconds, make it faster",
+  "artha": "opt[sql] +perf"
+ },
+ {
+  "id": "fresh-22",
+  "category": "fresh",
+  "english": "This intro is way too long, get it under 40 words",
+  "artha": "cut[txt] <40w"
+ },
+ {
+  "id": "fresh-23",
+  "category": "fresh",
+  "english": "Make this cover letter sound less stiff, more friendly",
+  "artha": "ref[txt](tone:friendly)"
+ },
+ {
+  "id": "fresh-24",
+  "category": "fresh",
+  "english": "Turn this YAML into JSON",
+  "artha": "cnv[data](fmt:json)"
+ },
+ {
+  "id": "fresh-25",
+  "category": "fresh",
+  "english": "Good and bad sides of working at a startup, as bullets",
+  "artha": "pro[working at a startup] -> {bullets}"
+ },
+ {
+  "id": "fresh-26",
+  "category": "fresh",
+  "english": "Roughly how many hours will building this dashboard take?",
+  "artha": "est[dashboard] -> {summary}"
+ },
+ {
+  "id": "fresh-27",
+  "category": "fresh",
+  "english": "Is this PHP login form vulnerable to anything?",
+  "artha": "sec[code](code:php) -> {report}"
+ },
+ {
+  "id": "fresh-28",
+  "category": "fresh",
+  "english": "Out of 10, how good is this logo concept?",
+  "artha": "scr[logo concept](#10) -> {score}"
+ },
+ {
+  "id": "fresh-29",
+  "category": "fresh",
+  "english": "Does this payload match our OpenAPI spec?",
+  "artha": "val[json, spec] -> {bool}"
+ },
+ {
+  "id": "fresh-30",
+  "category": "fresh",
+  "english": "This Rust module is a mess, clean it up",
+  "artha": "rfct[code](code:rs)"
+ },
+ {
+  "id": "fresh-31",
+  "category": "fresh",
+  "english": "Recap this lecture in 3 bullets and then turn that into Spanish",
+  "artha": "sum[lecture](#3, fmt:bullets) >> tns(lang:es)"
+ },
+ {
+  "id": "fresh-32",
+  "category": "fresh",
+  "english": "Patch this Python script, then add tests",
+  "artha": "fix[code](code:py) >> test[code] -> {code}"
+ },
+ {
+  "id": "fresh-33",
+  "category": "fresh",
+  "english": "Audit this Go service for security holes and then fix what you find",
+  "artha": "sec[code](code:go) >> fix[code]"
+ },
+ {
+  "id": "fresh-34",
+  "category": "fresh",
+  "english": "If the config is broken, repair it; if not, document it",
+  "artha": "val[data] ? fix[data] : doc[data]"
+ },
+ {
+  "id": "fresh-35",
+  "category": "fresh",
+  "english": "summarize ths changelog in 2 bulet points",
+  "artha": "sum[changelog](#2, fmt:bullets)"
+ },
+ {
+  "id": "fresh-36",
+  "category": "fresh",
+  "english": "explian tcp handshakes to a 5 yr old",
+  "artha": "xpl[tcp handshakes](lvl:eli5)"
+ },
+ {
+  "id": "fresh-37",
+  "category": "fresh",
+  "english": "fix my sql its not working",
+  "artha": "fix[code](code:sql) -> {diff}"
+ },
+ {
+  "id": "fresh-38",
+  "category": "fresh",
+  "english": "write an email 2 the board, formal, short",
+  "artha": "gen[eml](@exec, tone:formal)"
+ },
+ {
+  "id": "fresh-39",
+  "category": "fresh",
+  "english": "kotlin vs swift for mobile?? bullets",
+  "artha": "cmp[kotlin, swift] -> {bullets}"
+ },
+ {
+  "id": "fresh-40",
+  "category": "fresh",
+  "english": "TRANSLATE THIS INTO FRENCH, FORMAL",
+  "artha": "tns[txt](lang:fr, tone:formal)"
+ },
+ {
+  "id": "held_out_values-01",
+  "category": "held_out_values",
+  "english": "Translate this text to Italian, keep it formal",
+  "artha": "tns[txt](lang:it, tone:formal)"
+ },
+ {
+  "id": "held_out_values-02",
+  "category": "held_out_values",
+  "english": "Translate this into Korean, friendly tone, under 100 words",
+  "artha": "tns[txt](lang:ko, tone:friendly) <100w"
+ },
+ {
+  "id": "held_out_values-03",
+  "category": "held_out_values",
+  "english": "Put this in Russian",
+  "artha": "tns[txt](lang:ru)"
+ },
+ {
+  "id": "held_out_values-04",
+  "category": "held_out_values",
+  "english": "Fix the bug in this Ruby code and explain what was wrong",
+  "artha": "fix[code](code:rb) -> {diff+explain}"
+ },
+ {
+  "id": "held_out_values-05",
+  "category": "held_out_values",
+  "english": "Review this Kotlin code, focus on performance",
+  "artha": "rev[code](code:kt) +perf -> {report}"
+ },
+ {
+  "id": "held_out_values-06",
+  "category": "held_out_values",
+  "english": "Write unit tests for this PHP code",
+  "artha": "test[code](code:php) -> {code}"
+ },
+ {
+  "id": "held_out_values-07",
+  "category": "held_out_values",
+  "english": "Refactor this Ruby class",
+  "artha": "rfct[code](code:rb)"
+ },
+ {
+  "id": "held_out_values-08",
+  "category": "held_out_values",
+  "english": "Explain gravity to a 10 year old",
+  "artha": "xpl[gravity](lvl:10yr)"
+ },
+ {
+  "id": "held_out_values-09",
+  "category": "held_out_values",
+  "english": "Debug this Kotlin function",
+  "artha": "fix[code](code:kt) -> {diff}"
+ },
+ {
+  "id": "held_out_values-10",
+  "category": "held_out_values",
+  "english": "Summarise this doc in 3 bullets and then translate it to Italian",
+  "artha": "sum[doc](#3, fmt:bullets) >> tns(lang:it)"
+ }
+]
