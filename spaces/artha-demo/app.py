@@ -1,234 +1,176 @@
+"""Artha v2.2 live demo.
+
+Type an English request; the fine-tuned model (siddsukh/artha-1.1b-v2.2)
+writes it as Artha, and the page shows REAL token counts from the model's own
+tokenizer, plus what the same Artha costs with a standard tokenizer.
+"""
+import html
+import os
+from functools import lru_cache
+
 import gradio as gr
-import re
+import torch
+from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
-def encode(prompt: str) -> str:
-    ACTIONS = {
-        "summarize": "sum", "summarise": "sum",
-        "generate": "gen", "write": "gen", "create": "gen", "draft": "gen",
-        "fix": "fix", "debug": "fix", "correct": "fix",
-        "explain": "xpl", "describe": "xpl",
-        "compare": "cmp", "contrast": "cmp",
-        "extract": "ext", "review": "rev",
-        "translate": "lang", "analyse": "anl", "analyze": "anl",
-        "plan": "pln", "rewrite": "ref", "rephrase": "ref",
-        "classify": "cls", "format": "fmt",
-    }
-    MODIFIERS = {
-        "bullet points": "fmt:bullets", "bullets": "fmt:bullets",
-        "numbered list": "fmt:list", "table": "fmt:table",
-        "json": "fmt:json", "markdown": "fmt:md",
-        "formal": "tone:formal", "professional": "tone:professional",
-        "casual": "tone:casual", "friendly": "tone:friendly",
-        "academic": "tone:academic", "persuasive": "tone:persuasive",
-        "simple": "lvl:simple", "technical": "lvl:technical",
-        "python": "code:py", "javascript": "code:js",
-        "typescript": "code:ts", "rust": "code:rs",
-        "go": "code:go", "java": "code:java", "sql": "code:sql",
-    }
-    FILLERS = [
-        "please", "could you", "can you", "i want you to",
-        "i would like you to", "i need you to", "make sure to",
-        "ensure that", "you should", "try to", "attempt to",
-        "the following", "as follows", "given the", "provided",
-        "kindly", "i'd like", "would you", "help me",
-    ]
-    CONSTRAINTS = {
-        "focus on": "+", "emphasise": "+", "emphasize": "+",
-        "prioritise": "+", "prioritize": "+", "especially": "+",
-        "ignore": "-", "exclude": "-", "avoid": "-",
-        "without": "-", "leave out": "-",
-    }
-    text = prompt.lower().strip()
-    action = None
-    modifiers = []
-    constraints = []
-    for filler in sorted(FILLERS, key=len, reverse=True):
-        text = re.sub(rf'\b{re.escape(filler)}\b', '', text)
-    for word, code in sorted(ACTIONS.items(), key=lambda x: len(x[0]), reverse=True):
-        if word in text:
-            action = code
-            text = text.replace(word, '', 1).strip()
-            break
-    for word, code in sorted(MODIFIERS.items(), key=lambda x: len(x[0]), reverse=True):
-        if word in text:
-            modifiers.append(code)
-            text = text.replace(word, '').strip()
-    for word, symbol in sorted(CONSTRAINTS.items(), key=lambda x: len(x[0]), reverse=True):
-        pattern = rf'{re.escape(word)}\s+([\w\s]+?)(?=[,.\n]|$)'
-        matches = re.findall(pattern, text)
-        for match in matches:
-            topic = '_'.join(match.strip().split()[:2])
-            constraints.append(f"{symbol}{topic}")
-        text = re.sub(pattern, '', text).strip()
-    text = re.sub(r'\b(\d+)\s*(bullet|point|item|word|sentence|line)s?', r'#\1', text)
-    text = re.sub(r'\s+', ' ', text).strip().strip('.,; ')
-    artha = action or 'gen'
-    if text: artha += f'[{text}]'
-    if modifiers: artha += f'({", ".join(modifiers)})'
-    if constraints: artha += f' {" ".join(constraints)}'
-    return artha
+REPO = os.environ.get("ARTHA_REPO", "siddsukh/artha-1.1b-v2.2")
+BASE = os.environ.get("ARTHA_BASE", "TinyLlama/TinyLlama-1.1B-Chat-v1.0")
+MAX_CHARS = 400
+
+torch.set_num_threads(max(1, os.cpu_count() or 1))
+
+# ---------------------------------------------------------------- model
+tok = AutoTokenizer.from_pretrained(REPO)
+std_tok = AutoTokenizer.from_pretrained(BASE)           # standard TinyLlama tokenizer, for comparison
+base = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32)
+base.resize_token_embeddings(len(tok), mean_resizing=False)
+model = PeftModel.from_pretrained(base, REPO).merge_and_unload().eval()
+END_ID = tok.convert_tokens_to_ids("<|end|>")
 
 
-def compress(prompt: str):
-    if not prompt.strip():
-        return "", "", "", ""
-    compressed = encode(prompt)
-    en_t = len(prompt.strip().split())
-    ar_t = len(compressed.strip().split())
-    saved = max(0, en_t - ar_t)
-    pct = round((saved / en_t) * 100) if en_t > 0 else 0
-    cost = round((saved / 1000) * 0.01 * 1_000_000, 2)
-    return compressed, str(en_t), str(ar_t), f"{pct}%", f"${cost:,.0f}"
+def ids(t, s):
+    return t(s, add_special_tokens=False)["input_ids"]
 
 
-HTML = """
-<!DOCTYPE html>
-<html>
-<head>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400&display=swap" rel="stylesheet">
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Kalam', cursive; background: #fdfcf7; padding: 24px; }
-.title { font-family: 'Caveat', cursive; font-size: 42px; font-weight: 700; color: #1a1a1a; text-align: center; margin-bottom: 4px; }
-.sub { font-size: 14px; color: #555; text-align: center; font-style: italic; margin-bottom: 8px; }
-.links { display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; }
-.links a { font-family: 'Caveat', cursive; font-size: 16px; color: #1a1a1a; text-decoration: none; border-bottom: 2px solid #333; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 960px; margin: 0 auto; }
-.box { background: #fff; border: 2px solid #1a1a1a; border-radius: 3px 12px 4px 10px; padding: 16px; box-shadow: 4px 4px 0 #1a1a1a; }
-.box-label { font-family: 'Caveat', cursive; font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 8px; display: block; }
-textarea { width: 100%; border: 2px solid #1a1a1a; border-radius: 2px 8px 3px 6px; padding: 10px 12px; font-family: 'Kalam', cursive; font-size: 14px; background: #fffef5; color: #1a1a1a; resize: vertical; min-height: 90px; outline: none; }
-textarea:focus { box-shadow: 2px 2px 0 #000; }
-button.main-btn { background: #1a1a1a; color: #fdfcf7; border: 2px solid #000; border-radius: 2px 8px 3px 6px; padding: 10px 20px; font-family: 'Caveat', cursive; font-size: 18px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; box-shadow: 3px 3px 0 #555; }
-button.main-btn:hover { background: #333; }
-.examples-label { font-family: 'Caveat', cursive; font-size: 15px; color: #555; margin: 14px 0 6px; display: block; }
-.chip { font-size: 12px; padding: 5px 10px; border: 1.5px solid #555; border-radius: 1px 6px 2px 5px; cursor: pointer; color: #333; background: #fffef5; font-family: 'Kalam', cursive; margin: 0 4px 6px 0; display: inline-block; }
-.chip:hover { background: #1a1a1a; color: #fdfcf7; }
-.output-box { font-family: 'Caveat', cursive; font-size: 20px; color: #1a1a1a; min-height: 60px; background: #fffef5; border: 2px dashed #333; border-radius: 2px 8px 3px 6px; padding: 14px; margin-bottom: 14px; word-break: break-word; }
-.stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-.stat { background: #fffef5; border: 2px solid #333; border-radius: 2px 8px 3px 6px; padding: 10px; text-align: center; box-shadow: 2px 2px 0 #aaa; }
-.stat-num { font-family: 'Caveat', cursive; font-size: 28px; font-weight: 700; color: #1a1a1a; display: block; }
-.stat-num.green { color: #2d6a2d; }
-.stat-lbl { font-size: 11px; color: #666; }
-.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.bar-lbl { font-size: 12px; color: #555; width: 55px; text-align: right; }
-.bar-track { flex: 1; height: 16px; border: 2px solid #333; border-radius: 2px; background: #fffef5; overflow: hidden; }
-.bar-en { height: 100%; background: repeating-linear-gradient(45deg,#555,#555 2px,transparent 2px,transparent 6px); transition: width 0.4s; }
-.bar-ar { height: 100%; background: repeating-linear-gradient(45deg,#2d6a2d,#2d6a2d 2px,transparent 2px,transparent 6px); transition: width 0.4s; }
-.cost-line { font-size: 13px; color: #555; text-align: center; border-top: 1px dashed #ccc; padding-top: 10px; margin-top: 8px; }
-.why { max-width: 960px; margin: 24px auto 0; border-top: 2px dashed #ccc; padding-top: 20px; }
-.why-title { font-family: 'Caveat', cursive; font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 8px; }
-.why p { font-size: 14px; color: #444; line-height: 1.8; margin-bottom: 8px; }
-</style>
-</head>
-<body>
-<div class="title">⟁ Artha</div>
-<div class="sub">a math-based language for AI — type english, get artha</div>
-<div class="links">
-  <a href="https://github.com/sidvsukhi/artha" target="_blank">github</a>
-  <a href="https://huggingface.co/siddsukh/artha-1.1b" target="_blank">model</a>
-  <a href="https://github.com/sidvsukhi/artha/blob/main/SPEC.md" target="_blank">spec</a>
-</div>
+@lru_cache(maxsize=512)
+def to_artha(prompt: str) -> str:
+    enc = tok(f"<|artha|>\n{prompt}\n<|compress|>\n", return_tensors="pt")
+    with torch.no_grad():
+        out = model.generate(**enc, max_new_tokens=64, do_sample=False,
+                             eos_token_id=END_ID, pad_token_id=tok.eos_token_id)
+    return tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
-<div class="grid">
-  <div>
-    <div class="box">
-      <span class="box-label">english prompt</span>
-      <textarea id="inp" placeholder="type your prompt here..." oninput="compress()"></textarea>
-      <button class="main-btn" onclick="compress()">⟁ compress to artha</button>
-    </div>
-    <span class="examples-label">try an example:</span>
-    <div id="chips"></div>
-  </div>
 
-  <div class="box">
-    <span class="box-label">artha output</span>
-    <div class="output-box" id="out">your compressed prompt appears here...</div>
-    <div class="stats">
-      <div class="stat"><span class="stat-num" id="en-t">—</span><span class="stat-lbl">english tokens</span></div>
-      <div class="stat"><span class="stat-num" id="ar-t">—</span><span class="stat-lbl">artha tokens</span></div>
-      <div class="stat"><span class="stat-num green" id="pct">—</span><span class="stat-lbl">reduction</span></div>
-    </div>
-    <div class="bar-row"><span class="bar-lbl">english</span><div class="bar-track"><div class="bar-en" id="bar-en" style="width:100%"></div></div><span id="en-lbl" style="font-size:12px;color:#555;width:30px"></span></div>
-    <div class="bar-row"><span class="bar-lbl">artha</span><div class="bar-track"><div class="bar-ar" id="bar-ar" style="width:30%"></div></div><span id="ar-lbl" style="font-size:12px;color:#2d6a2d;width:30px"></span></div>
-    <div class="cost-line">at 1M calls/day → saves <strong id="cost" style="color:#2d6a2d">—</strong>/year</div>
-  </div>
-</div>
+# ---------------------------------------------------------------- rendering
+def chips(t, s):
+    pieces = [t.decode([i]) for i in ids(t, s)]
+    return "".join(f'<span class="chip">{html.escape(p.replace(" ", "·")) or "·"}</span>' for p in pieces)
 
-<div class="why">
-  <div class="why-title">why does this work?</div>
-  <p>English was chosen for AI by accident — it's what the training data was in. But math is truly universal. Artha strips every prompt to pure intent.</p>
-  <p>A standard tokenizer sees <code>fmt:bullets</code> as <strong>4 tokens</strong>. An Artha tokenizer sees it as <strong>1</strong>. The model doesn't translate — it <em>thinks</em> in Artha.</p>
-</div>
 
-<script>
-const EXAMPLES = [
-  "Please summarise this article in 3 bullet points, focus on key facts, ignore opinions",
-  "Fix the bug in this Python code and explain what was wrong",
-  "Write a formal email to a client about the project delay, under 150 words",
-  "Compare React and Vue for a beginner, format as table, focus on performance",
-  "Explain machine learning to a 10 year old in simple language",
-  "Translate this text to French, keep it professional, under 200 words",
-];
+def stat(num, label, cls=""):
+    return f'<div class="stat"><span class="num {cls}">{num}</span><span class="lbl">{label}</span></div>'
 
-const chips = document.getElementById('chips');
-EXAMPLES.forEach(ex => {
-  const c = document.createElement('span');
-  c.className = 'chip';
-  c.textContent = ex.slice(0,40) + '...';
-  c.onclick = () => { document.getElementById('inp').value = ex; compress(); };
-  chips.appendChild(c);
-});
 
-const ACTIONS = {"summarize":"sum","summarise":"sum","generate":"gen","write":"gen","create":"gen","draft":"gen","fix":"fix","debug":"fix","explain":"xpl","describe":"xpl","compare":"cmp","contrast":"cmp","extract":"ext","review":"rev","translate":"lang","analyse":"anl","analyze":"anl","plan":"pln","rewrite":"ref","rephrase":"ref","classify":"cls"};
-const MODIFIERS = {"bullet points":"fmt:bullets","bullets":"fmt:bullets","numbered list":"fmt:list","table":"fmt:table","json":"fmt:json","markdown":"fmt:md","formal":"tone:formal","professional":"tone:professional","casual":"tone:casual","simple":"lvl:simple","technical":"lvl:technical","python":"code:py","javascript":"code:js","typescript":"code:ts","rust":"code:rs","java":"code:java","sql":"code:sql"};
-const FILLERS = ["please","could you","can you","i want you to","i would like you to","i need you to","make sure to","ensure that","you should","try to","the following","kindly","i'd like","would you","help me"];
-const CONSTRAINTS = {"focus on":"+","emphasise":"+","emphasize":"+","prioritise":"+","prioritize":"+","ignore":"-","exclude":"-","avoid":"-","without":"-"};
+def run(prompt):
+    prompt = (prompt or "").strip()[:MAX_CHARS]
+    if not prompt:
+        return "", '<div class="hint">Type a request, or pick an example below.</div>'
+    artha = to_artha(prompt)
+    en, ar, ar_std = len(ids(tok, prompt)), len(ids(tok, artha)), len(ids(std_tok, artha))
+    saved = round(100 * (en - ar) / en) if en else 0
+    sign = "" if saved >= 0 else "−"
+    stats = (
+        '<div class="stats">'
+        + stat(en, "ENGLISH TOKENS")
+        + stat(ar, "ARTHA TOKENS", "green")
+        + stat(f"{sign}{abs(saved)}%", "FEWER TOKENS" if saved >= 0 else "MORE TOKENS", "green" if saved > 0 else "red")
+        + stat(ar_std, "SAME ARTHA, STANDARD TOKENIZER", "dim")
+        + "</div>"
+        '<div class="split"><span class="lbl">ARTHA, v2.2 TOKENIZER</span>'
+        f'<div class="chips">{chips(tok, artha)}</div>'
+        '<span class="lbl">SAME ARTHA, STANDARD TINYLLAMA TOKENIZER</span>'
+        f'<div class="chips">{chips(std_tok, artha)}</div></div>'
+    )
+    return artha, stats
 
-function encode(prompt) {
-  let text = prompt.toLowerCase().trim();
-  let action = null, mods = [], cons = [];
-  FILLERS.slice().sort((a,b)=>b.length-a.length).forEach(f => { text = text.replace(new RegExp('\\b'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','gi'),''); });
-  for(const [w,c] of Object.entries(ACTIONS).sort((a,b)=>b[0].length-a[0].length)) { if(text.includes(w)){action=c;text=text.replace(w,'').trim();break;} }
-  for(const [w,c] of Object.entries(MODIFIERS).sort((a,b)=>b[0].length-a[0].length)) { if(text.includes(w)){mods.push(c);text=text.replace(w,'').trim();} }
-  for(const [w,s] of Object.entries(CONSTRAINTS).sort((a,b)=>b[0].length-a[0].length)) { const re=new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+([\\w\\s]+?)(?=[,.\\n]|$)','gi'); const ms=[...text.matchAll(re)]; ms.forEach(m=>cons.push(s+m[1].trim().split(/\s+/).slice(0,2).join('_'))); text=text.replace(re,'').trim(); }
-  text = text.replace(/\b(\d+)\s*(bullet|point|item|word|line)s?/gi,'#$1').replace(/\s+/g,' ').trim().replace(/^[.,; ]+|[.,; ]+$/g,'');
-  let artha = action||'gen';
-  if(text) artha+=`[${text}]`;
-  if(mods.length) artha+=`(${mods.join(', ')})`;
-  if(cons.length) artha+=` ${cons.join(' ')}`;
-  return artha;
-}
 
-function compress() {
-  const prompt = document.getElementById('inp').value.trim();
-  if(!prompt) return;
-  const artha = encode(prompt);
-  const en = prompt.split(/\s+/).length;
-  const ar = artha.split(/\s+/).length;
-  const saved = Math.max(0, en-ar);
-  const pct = Math.round((saved/en)*100);
-  const cost = Math.round((saved/1000)*0.01*1000000);
-  const max = Math.max(en,ar);
-  document.getElementById('out').textContent = artha;
-  document.getElementById('en-t').textContent = en;
-  document.getElementById('ar-t').textContent = ar;
-  document.getElementById('pct').textContent = pct+'%';
-  document.getElementById('bar-en').style.width = Math.round(en/max*100)+'%';
-  document.getElementById('bar-ar').style.width = Math.round(ar/max*100)+'%';
-  document.getElementById('en-lbl').textContent = en+'t';
-  document.getElementById('ar-lbl').textContent = ar+'t';
-  document.getElementById('cost').textContent = '$'+cost.toLocaleString();
-}
+EXAMPLES = [
+    "Could I get a quick rundown of this podcast episode? Three bullets is plenty",
+    "Squash this bug in my TypeScript and say what went wrong",
+    "Which one should I pick, Vim or Emacs? Lay it out in a table",
+    "Need an email to the dev team, friendly tone, under 100 words",
+    "Audit this Go service for security holes and then fix what you find",
+    "If the config is broken, repair it; if not, document it",
+    "Translate this into Korean, friendly tone, under 100 words",
+    "explian tcp handshakes to a 5 yr old",
+    "Fish out every invoice number from this email chain as a list",
+    "Summarise this doc in 3 bullets and then translate it to Italian",
+]
 
-document.getElementById('inp').value = EXAMPLES[0];
-compress();
-</script>
-</body>
-</html>
+ABOUT = """
+### How it works
+A 1.1B model (TinyLlama + LoRA) translates English requests into **Artha**, a compact
+notation for prompts: `sum[report](#3, fmt:bullets) +facts`. Its tokenizer has Artha's
+symbols as single tokens (`fmt:bullets`, `sum[`, `+facts`), which is where the saving comes from.
+The second row of chips shows the same Artha through a standard tokenizer, where it is
+no shorter than English.
+
+### Measured results (v2.2)
+| Test | Prompts | Exact match | Tokens saved |
+|---|---|---|---|
+| Hand-written prompts (Test A) | 73 | 82% | 29% |
+| Fresh prompts written after training (Test B) | 40 | 72.5% | 36.5% |
+| Languages / code languages never seen in training | 10 | 80% | 7.5% |
+
+Token counts are real tokenizer counts on the model's own output.
+
+### Honest limits
+- The saving only applies to a model that uses the Artha tokenizer. Sending Artha to GPT,
+  Claude or another hosted model uses *their* tokenizer, where it typically saves nothing.
+- It saves tokens on the **instruction**. With a long document attached, the share of
+  total tokens saved is small.
+- Trained on synthetic data: unusual phrasings can still come out wrong.
+- An earlier version of this project reported "73% compression"; that was a word count,
+  not tokens, and has been corrected.
+
+[Model](https://huggingface.co/siddsukh/artha-1.1b-v2.2) ·
+[GitHub](https://github.com/sidvsukhi/artha) ·
+[Language spec](https://github.com/sidvsukhi/artha/blob/main/SPEC.md)
 """
 
-with gr.Blocks(title="Artha") as demo:
-    gr.HTML(HTML)
+CSS = """
+html, body, gradio-app, .main, .wrap, .contain, .gradio-container {background:#080b0f !important;}
+body, .gradio-container { font-family:'Share Tech Mono', ui-monospace, monospace !important;}
+.gradio-container {max-width:980px !important; margin:0 auto !important;}
+.gradio-container * {font-family:'Share Tech Mono', ui-monospace, monospace;}
+#hdr {text-align:center; padding:18px 0 6px;}
+#hdr h1 {font-family:'Orbitron', monospace; color:#4aff4a !important; letter-spacing:6px; font-size:28px; margin:0;}
+#hdr p {color:#4a7a4a; font-size:13px; margin:6px 0 0; font-style:italic;}
+#hdr .tag {color:#2e5a2e; font-size:11px; letter-spacing:3px;}
+textarea, input {background:#0a0f0a !important; color:#a8ff78 !important; border:1px solid #1e3a1e !important;}
+.block, .form {background:#0a0f0a !important; border-color:#1e3a1e !important;}
+label span, .label-wrap span {color:#4a7a4a !important; letter-spacing:2px; font-size:11px !important;}
+#go {background:#0a1a0a !important; color:#4aff4a !important; border:1px solid #2e5a2e !important; letter-spacing:2px;}
+#go:hover {background:#1e3a1e !important;}
+#artha textarea {color:#4aff4a !important; font-size:18px !important; border-left:3px solid #4aff4a !important;
+                 field-sizing:content; min-height:2.2em; height:auto !important; overflow-wrap:anywhere;}
+.stats {display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:4px 0 12px;}
+.stat {background:#0a0f0a; border:1px solid #1e3a1e; border-radius:4px; padding:10px 6px; text-align:center;}
+.stat .num {display:block; font-family:'Orbitron', monospace !important; font-size:24px; color:#a8ff78 !important;}
+.stat .num.green {color:#4aff4a !important;} .stat .num.red {color:#ff6a4a !important;} .stat .num.dim {color:#4a7a4a !important;}
+#artha button {background:#0a1a0a !important; color:#4aff4a !important; border:1px solid #2e5a2e !important;}
+.stat .lbl, .split .lbl {font-size:9px; color:#4a7a4a; letter-spacing:1.5px;}
+.split {display:flex; flex-direction:column; gap:6px;}
+.chips {display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;}
+.chip {background:#0a1a0a; border:1px solid #2e5a2e; color:#a8ff78; padding:2px 6px; border-radius:3px; font-size:13px;}
+.hint {color:#4a7a4a; font-size:12px; padding:8px 0;}
+.prose, .prose * {color:#8fbf8f !important;} .prose h3 {color:#4aff4a !important; letter-spacing:2px;}
+.prose code {color:#a8ff78 !important; background:#0a1a0a !important;}
+.prose table td, .prose table th {border-color:#1e3a1e !important; background:#0a0f0a !important;}
+.prose a {color:#4aff4a !important;}
+footer {display:none !important;}
+.gallery-item, button.gallery-item, .gallery button, [data-testid="examples"] button {background:#0a1a0a !important; color:#a8ff78 !important; border:1px solid #2e5a2e !important;}
+.gallery-item:hover, .gallery button:hover {background:#1e3a1e !important; color:#d8ffd0 !important;}
+.gallery-item *, .gallery button * {color:inherit !important;}
+@media (max-width:700px) {.stats {grid-template-columns:repeat(2,1fr);}}
+"""
+
+HEAD = '<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">'
+
+with gr.Blocks(title="Artha — compact prompts with real token savings") as demo:
+    gr.HTML('<div id="hdr"><span class="tag">⟁ ARTHA v2.2</span><h1>ARTHA</h1>'
+            '<p>English in, Artha out, with real token counts.</p></div>')
+    inp = gr.Textbox(label="YOUR REQUEST", placeholder="e.g. summarise this report in 3 bullets, stick to the facts",
+                     lines=3, max_length=MAX_CHARS)
+    go = gr.Button("❯ COMPRESS TO ARTHA", elem_id="go")
+    out = gr.Textbox(label="ARTHA", elem_id="artha", interactive=False, buttons=["copy"], lines=2, max_lines=4)
+    stats = gr.HTML()
+    gr.Examples(EXAMPLES, inputs=inp, label="TRY ONE")
+    with gr.Accordion("HOW IT WORKS · MEASURED RESULTS · LIMITS", open=False):
+        gr.Markdown(ABOUT)
+    go.click(run, inp, [out, stats])
+    inp.submit(run, inp, [out, stats])
 
 if __name__ == "__main__":
-    demo.launch()
+    to_artha("summarise this doc in 3 bullets")          # warm up so the first visitor isn't slow
+    demo.queue(default_concurrency_limit=2).launch(css=CSS, head=HEAD)
